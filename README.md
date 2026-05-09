@@ -1,16 +1,16 @@
 # AI-Powered Language Learning Assistant
 
-Ung dung CLI Python ho tro hoc ngoai ngu bang OpenAI hoac Azure OpenAI API.
+Ứng dụng CLI Python hỗ trợ học ngoại ngữ bằng OpenAI hoặc Azure OpenAI API.
 
-## Tinh nang
+## Tính năng
 
-- Nhap van ban truc tiep bang `--text`
-- Doc noi dung tu file `.txt` bang `--file`
-- Dich nghia, tom tat, giai thich tu vung, giai thich ngu phap
-- Tao cau hoi luyen tap kem dap an
-- Xu ly loi dau vao rong, file sai dinh dang, loi API va timeout
+- Nhập văn bản trực tiếp bằng `--text`.
+- Đọc nội dung từ file `.txt` bằng `--file`.
+- Dịch nghĩa, tóm tắt, giải thích từ vựng và giải thích ngữ pháp.
+- Tạo câu hỏi luyện tập kèm đáp án.
+- Xử lý lỗi đầu vào rỗng, file sai định dạng, lỗi API và timeout.
 
-## Cai dat
+## Cài đặt
 
 ```powershell
 python -m venv .venv
@@ -18,62 +18,50 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Cau hinh API key
+## Cấu hình API key
 
-Ung dung uu tien bien moi truong. Neu khong co bien moi truong, ung dung se doc cau hinh tu:
+Ứng dụng đọc cấu hình từ biến môi trường hoặc file `.env` trong thư mục project.
 
-```text
-D:\AIA06_AI\key.txt
-```
+File `.env` đã được tạo từ `D:\AIA06_AI\key.txt`. File này nằm trong `.gitignore`, không nên commit lên git.
 
-File nay co the chi chua API key, hoac chua dang nhieu dong:
+Ví dụ cấu hình OpenAI API hoặc endpoint tương thích OpenAI:
 
 ```text
-API Key: your_api_key
-Host: https://your-compatible-openai-endpoint
-Models: your-model-name
+OPENAI_API_KEY=your_api_key
+OPENAI_BASE_URL=https://your-compatible-openai-endpoint
+OPENAI_MODEL=your-model-name
 ```
 
-### Dung OpenAI API
+Ví dụ cấu hình Azure OpenAI API:
 
-```powershell
-$env:OPENAI_API_KEY="your_openai_api_key"
-$env:OPENAI_MODEL="gpt-4o-mini"
-$env:OPENAI_BASE_URL="https://your-compatible-openai-endpoint"
+```text
+AZURE_OPENAI_API_KEY=your_azure_openai_api_key
+AZURE_OPENAI_ENDPOINT=https://your-resource-name.openai.azure.com/
+AZURE_OPENAI_DEPLOYMENT=your-deployment-name
+AZURE_OPENAI_API_VERSION=2024-10-21
 ```
 
-### Dung Azure OpenAI API
+## Chạy ứng dụng
 
-```powershell
-$env:AZURE_OPENAI_API_KEY="your_azure_openai_api_key"
-$env:AZURE_OPENAI_ENDPOINT="https://your-resource-name.openai.azure.com/"
-$env:AZURE_OPENAI_DEPLOYMENT="your-deployment-name"
-$env:AZURE_OPENAI_API_VERSION="2024-10-21"
-```
-
-Neu ban da luu key trong `D:\AIA06_AI\key.txt`, chi can cau hinh them endpoint va deployment khi dung Azure OpenAI.
-
-## Chay ung dung
-
-Chay che do tuong tac:
+Chạy chế độ tương tác:
 
 ```powershell
 python app.py
 ```
 
-Nhap van ban truc tiep:
+Nhập văn bản trực tiếp:
 
 ```powershell
 python app.py --text "Learning a new language requires consistent practice and patience."
 ```
 
-Doc tu file mau:
+Đọc từ file mẫu:
 
 ```powershell
 python app.py --file .\samples\transcript.txt
 ```
 
-Tuy chinh so cau hoi:
+Tùy chỉnh số câu hỏi:
 
 ```powershell
 python app.py --file .\samples\transcript.txt --exercise-count 5
@@ -81,11 +69,11 @@ python app.py --file .\samples\transcript.txt --exercise-count 5
 
 ## Test cases
 
-- `TC001`: Nhap doan van tieng Anh, ung dung tra ve ban dich tieng Viet.
-- `TC002`: Nhap doan van co tu kho, ung dung giai thich tu vung.
-- `TC003`: Nhap doan van co ngu phap phuc tap, ung dung giai thich cau truc.
-- `TC004`: Yeu cau tao bai tap, ung dung sinh cau hoi luyen tap.
-- `TC005`: Upload file `.txt`, ung dung doc va xu ly thanh cong.
-- `TC006`: File rong, ung dung bao loi dau vao.
-- `TC007`: File khong phai `.txt`, ung dung tu choi xu ly.
-- `TC010`: API key sai, ung dung hien thi loi API.
+- `TC001`: Nhập đoạn văn tiếng Anh, ứng dụng trả về bản dịch tiếng Việt.
+- `TC002`: Nhập đoạn văn có từ khó, ứng dụng giải thích từ vựng.
+- `TC003`: Nhập đoạn văn có ngữ pháp phức tạp, ứng dụng giải thích cấu trúc.
+- `TC004`: Yêu cầu tạo bài tập, ứng dụng sinh câu hỏi luyện tập.
+- `TC005`: Upload file `.txt`, ứng dụng đọc và xử lý thành công.
+- `TC006`: File rỗng, ứng dụng báo lỗi đầu vào.
+- `TC007`: File không phải `.txt`, ứng dụng từ chối xử lý.
+- `TC010`: API key sai, ứng dụng hiển thị lỗi API.

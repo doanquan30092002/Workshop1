@@ -43,16 +43,16 @@ Người học ngoại ngữ thường gặp khó khăn khi:
 ## 5. Cấu trúc project
 
 ```text
-WS1/
-├── app.py
-├── requirement.md
-├── requirements.txt
-├── README.md
-├── PROJECT_DESCRIPTION.md
-├── .env.example
-├── .gitignore
-└── samples/
-    └── transcript.txt
+Workshop1/
+|-- app.py
+|-- requirement.md
+|-- requirements.txt
+|-- README.md
+|-- PROJECT_DESCRIPTION.md
+|-- .env.example
+|-- .gitignore
+`-- samples/
+    `-- transcript.txt
 ```
 
 Trong đó:

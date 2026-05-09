@@ -1,58 +1,36 @@
 import argparse
 import os
-import re
 import sys
 from pathlib import Path
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AzureOpenAI, OpenAI
 
 
-DEFAULT_KEY_FILE = Path(r"D:\AIA06_AI\key.txt")
+# The .env file lives next to app.py and stores API/model configuration.
+ENV_FILE = Path(__file__).with_name(".env")
 
 
-def read_key_file_config(path: Path) -> dict[str, str]:
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """Load a simple .env file into os.environ without overriding existing values."""
     if not path.exists():
-        return {}
+        return
 
-    raw = path.read_text(encoding="utf-8").strip()
-    if not raw:
-        return {}
-
-    config: dict[str, str] = {}
-    for line in raw.splitlines():
-        if ":" not in line:
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
             continue
-        key, value = line.split(":", 1)
-        normalized = key.strip().lower().replace(" ", "_")
+
+        key, value = line.split("=", 1)
+        key = key.strip()
         value = value.strip().strip('"').strip("'")
-        if normalized in {"api_key", "key"} and value:
-            config["api_key"] = value
-        elif normalized in {"host", "base_url", "endpoint"} and value:
-            config["base_url"] = value
-        elif normalized in {"model", "models", "deployment", "deployment_name"} and value:
-            config["model"] = value
 
-    if "api_key" not in config:
-        match = re.search(r'api_key\s*=\s*["\']([^"\']+)["\']', raw, re.IGNORECASE)
-        if match:
-            config["api_key"] = match.group(1).strip()
-
-    if "base_url" not in config:
-        match = re.search(r'base_url\s*=\s*["\']([^"\']+)["\']', raw, re.IGNORECASE)
-        if match:
-            config["base_url"] = match.group(1).strip()
-
-    if "api_key" not in config and "\n" not in raw and "\r" not in raw:
-        config["api_key"] = raw
-
-    return config
-
-
-def read_secret(path: Path) -> str | None:
-    return read_key_file_config(path).get("api_key")
+        # Real environment variables take priority over values from .env.
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def read_input_text(args: argparse.Namespace) -> str:
+    """Read learning content from --text, --file, or interactive terminal input."""
     if args.text:
         return args.text.strip()
 
@@ -68,6 +46,7 @@ def read_input_text(args: argparse.Namespace) -> str:
             raise ValueError("Noi dung file rong.")
         return content
 
+    # When no input argument is provided, let the user type multiple lines.
     print("Nhap noi dung can phan tich. Nhan Enter them mot lan nua de gui:")
     lines: list[str] = []
     while True:
@@ -83,6 +62,7 @@ def read_input_text(args: argparse.Namespace) -> str:
 
 
 def build_prompt(content: str, target_language: str, exercise_count: int) -> str:
+    """Build the language-learning prompt sent to the AI model."""
     return f"""
 Ban la tro ly hoc ngoai ngu. Hay phan tich noi dung duoi day cho nguoi hoc Viet Nam.
 
@@ -99,12 +79,18 @@ Noi dung:
 
 
 def get_client_and_model() -> tuple[object, str]:
-    key_file_config = read_key_file_config(DEFAULT_KEY_FILE)
+    """Create an OpenAI or Azure OpenAI client from .env configuration."""
+    load_env_file()
+
+    # Use Azure OpenAI when both endpoint and deployment are configured.
     azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
     azure_deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT")
-    azure_api_key = os.getenv("AZURE_OPENAI_API_KEY") or key_file_config.get("api_key")
+    azure_api_key = os.getenv("AZURE_OPENAI_API_KEY")
 
     if azure_endpoint and azure_deployment:
+        if not azure_api_key:
+            raise ValueError("Thieu AZURE_OPENAI_API_KEY trong file .env.")
+
         client = AzureOpenAI(
             api_key=azure_api_key,
             azure_endpoint=azure_endpoint,
@@ -112,20 +98,22 @@ def get_client_and_model() -> tuple[object, str]:
         )
         return client, azure_deployment
 
-    openai_api_key = os.getenv("OPENAI_API_KEY") or key_file_config.get("api_key")
+    # Otherwise use the OpenAI API or an OpenAI-compatible endpoint.
+    openai_api_key = os.getenv("OPENAI_API_KEY")
     if not openai_api_key:
         raise ValueError(
-            "Thieu API key. Hay dat OPENAI_API_KEY/AZURE_OPENAI_API_KEY "
-            "hoac tao file D:\\AIA06_AI\\key.txt."
+            "Thieu API key. Hay tao file .env va dat OPENAI_API_KEY "
+            "hoac AZURE_OPENAI_API_KEY."
         )
 
-    base_url = os.getenv("OPENAI_BASE_URL") or key_file_config.get("base_url")
-    model = os.getenv("OPENAI_MODEL") or key_file_config.get("model") or "gpt-4o-mini"
+    base_url = os.getenv("OPENAI_BASE_URL")
+    model = os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
     client = OpenAI(api_key=openai_api_key, base_url=base_url)
     return client, model
 
 
 def call_ai(prompt: str, timeout_seconds: float) -> str:
+    """Send the prompt to the model and return the response text."""
     client, model = get_client_and_model()
     response = client.chat.completions.create(
         model=model,
@@ -143,6 +131,7 @@ def call_ai(prompt: str, timeout_seconds: float) -> str:
 
 
 def parse_args() -> argparse.Namespace:
+    """Define the command-line arguments supported by the CLI."""
     parser = argparse.ArgumentParser(
         description="AI-Powered Language Learning Assistant"
     )
@@ -170,6 +159,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Run the CLI application flow."""
+    # Force UTF-8 output so Windows terminals can print Vietnamese responses.
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
